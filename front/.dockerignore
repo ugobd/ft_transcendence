@@ -1,0 +1,12 @@
+# debug
+.vscode
+
+# build
+node_modules
+
+# environment
+.env
+
+# dockerfile
+.dockerignore
+Dockerfile

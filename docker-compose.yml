@@ -1,0 +1,160 @@
+
+services:
+    postgres:
+        image: postgres:17
+        container_name: postgres
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: ${DB_USER}
+            POSTGRES_PASSWORD: ${DB_PASSWORD}
+            POSTGRES_DB: ${DB_DATABASE}
+        ports:
+            - "127.0.0.1:5432:5432"
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        networks:
+            - transcendence
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_DATABASE}"]
+            interval: 5s
+            timeout: 5s
+            retries: 5
+
+    backend:
+        build:
+            context: ./back
+            args:
+                - USER=${USER}
+        container_name: backend
+        restart: unless-stopped
+        expose:
+            - "3333"
+        env_file:
+            - .env
+        environment:
+            REDIS_HOST: redis
+            REDIS_PORT: 6379
+            LAN_HOST: ${LAN_HOST:-localhost}
+            SOCKET_SECRET: ${SOCKET_SECRET}
+            HOST: 0.0.0.0
+            PORT: 3333
+        volumes:
+            - backend_cert:/public-cert
+        entrypoint: ["sh", "-ec", "cp /cert.crt /public-cert/server.crt; exec ./config.sh"]
+        depends_on:
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_started
+        networks:
+            - transcendence
+        
+        healthcheck:
+          test:
+            - CMD
+            - node
+            - -e
+            - |
+                const https = require('https')
+                const req = https.get({
+                    hostname: '127.0.0.1',
+                    port: 3333,
+                    path: '/',
+                    rejectUnauthorized: false,
+                    timeout: 3000
+                }, (res) => {
+                    res.resume()
+                    process.exit(res.statusCode < 500 ? 0 : 1)
+                })
+                req.on('error', () => process.exit(1))
+                req.on('timeout', () => {
+                    req.destroy()
+                    process.exit(1)
+                })
+          interval: 5s
+          timeout: 5s
+          retries: 10
+          start_period: 10s
+
+    frontend:
+        build:
+            context: ./front
+            args:
+                - USER=${USER}
+        container_name: frontend
+        restart: unless-stopped
+        expose:
+            - "5173"
+        volumes:
+            - frontend_cert:/public-cert
+        command: ["sh", "-ec", "cp /app/cert.crt /public-cert/server.crt; exec yarn dev --host 0.0.0.0 --port 5173 --strictPort"]
+        depends_on:
+            backend:
+                condition: service_healthy
+        networks:
+            - transcendence
+
+    https:
+        image: caddy:2-alpine
+        ports:
+            - "8080:80"
+            - "8443:443"
+        environment:
+            LAN_HOST: ${LAN_HOST:-localhost}
+        volumes:
+            - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+            - ./docker/start-proxy.sh:/start-proxy.sh:ro
+            - backend_cert:/trust/backend:ro
+            - frontend_cert:/trust/frontend:ro
+            - caddy_data:/data
+            - caddy_config:/config
+        entrypoint: ["sh", "/start-proxy.sh"]
+        depends_on:
+            frontend:
+                condition: service_started
+            backend:
+                condition: service_healthy
+            rtc:
+                condition: service_started
+        restart: unless-stopped
+        networks:
+            - transcendence
+
+    redis:
+        image: redis:7-alpine
+        restart: unless-stopped
+        networks:
+            - transcendence
+
+    rtc:
+        build: ./rtc
+        environment:
+            REDIS_URL: redis://redis:6379
+            SOCKET_SECRET: ${SOCKET_SECRET}
+            API_URL: ${LAN_HOST:-localhost}
+        restart: unless-stopped
+        depends_on:
+            - redis
+        networks:
+            - transcendence
+
+volumes:
+    backend_cert:
+    frontend_cert:
+    caddy_data:
+        driver: local
+        driver_opts:
+            type: 'none'
+            o: 'bind'
+            device: '/home/${USER}/data/caddy_data/'
+    caddy_config:
+    postgres_data:
+        driver: local
+        driver_opts:
+            type: 'none'
+            o: 'bind'
+            device: '/home/${USER}/data/postgres/'
+
+networks:
+    transcendence:
+        driver: bridge

@@ -1,0 +1,11 @@
+# build
+node_modules
+build
+dist
+
+# enviroment
+./.env
+
+# dockerfile
+.dockerignore
+Dockerfile

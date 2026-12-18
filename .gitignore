@@ -1,0 +1,13 @@
+# debug
+.vscode
+
+# sensitive data
+
+node_modules
+.env
+cookies.txt
+
+# build
+node_module
+build
+.vscode

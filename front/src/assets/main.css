@@ -1,0 +1,44 @@
+body {
+    background-color: #646464;
+
+    /* background-image: url("../images/wood2.jpg");
+	background-size: cover;
+	background-position: center;
+	background-repeat: no-repeat; */
+}
+
+*::-webkit-scrollbar {
+    width: 12px;
+}
+
+*::-webkit-scrollbar-track {
+    background: #222222;
+    border-radius: 10px;
+
+	border: 3px solid transparent;
+    background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: white;
+    border-radius: 10px;
+
+	border: 3px solid transparent;
+    background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #979797;
+	transition: 0.2s;
+
+	border: 3px solid transparent;
+    background-clip: content-box;
+}
+
+@media screen and (max-width: 800px) {
+    html, body {
+        height: 100%;
+
+        overflow-x: auto;
+    }
+}

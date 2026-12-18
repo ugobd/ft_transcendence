@@ -1,0 +1,191 @@
+Table users
+{
+	id integer [primary key]
+	username varchar [unique, not null]
+	email varchar [unique, not null]
+	password_hash varchar [not null]
+	api_key_prefix varchar [unique]
+	api_key_hash varchar
+	language varchar [note: "en", "fr", "es"]
+	avatar varchar
+	created_at timestamp [default: `now()`]
+	updatedAt timestamp
+}
+
+Table wallets
+{
+	id integer [primary key]
+	user_id integer [unique, not null]
+	balance integer [default: 100]
+	created_at timestamp [default: `now()`]
+	updatedAt timestamp
+}
+
+Table transactions
+{
+	id integer [primary key]
+	wallet_id integer [not null]
+	related_wallet_id integer
+	amount decimal [not null]
+	type varchar [note: "bet, payout"]
+	created_at timestamp [default: `now()`]
+	updatedAt timestamp
+}
+
+Table friends
+{
+	id integer [primary key]
+	user_id integer [not null]
+	friend_id integer [not null]
+	status varchar [note: "pending, accepted, refused"]
+	block boolean [default: false]
+	created_at timestamp [default: `now()`]
+	updatedAt timestamp
+}
+
+Table game_rooms
+{
+	id integer [primary key]
+	host_id integer [not null]
+	server_name varchar [not null]
+	password_hash varchar [nullable]
+	visibility boolean [not null]
+	max_players integer
+	carpet varchar [note: "red, blue, cyan, greem", default: "green"]
+	status varchar [note: "waiting, betting, in_progress, finished", default: "waiting"]
+	created_at timestamp [default: `now()`]
+	updatedAt timestamp
+}
+
+Table room_participants
+{
+	id integer [primary key]
+	room_id integer [not null]
+	user_id integer [not null]
+	role varchar [note: "host, guest, spectator"]
+	joined_at timestamp [default: `now()`]
+	updatedAt timestamp
+}
+
+Table room_invites
+{
+	id integer [primary key]
+	room_id integer [not null]
+	from_user_id integer [not null]
+	to_user_id integer [not null]
+	status varchar [note: "pending, accepted, declined"]
+	created_at timestamp [default: `now()`]
+	updatedAt timestamp
+}
+
+Table blackjack_rounds
+{
+	id integer [primary key]
+	room_id integer [not null]
+	dealer_cards json [not null]
+	status varchar [note: "waiting, betting, in_progress, finished"]
+	betting_ends_at timestamp
+	started_at timestamp
+	created_at timestamp [defaultTo: `now()`]
+	updatedAt timestamp
+}
+
+Table blackjack_hands
+{
+	id integer [primary key]
+	round_id integer [not null]
+	hand_number integer [not null]
+	user_id integer [not null]
+	wallet_id integer [not null]
+	bet_amount decimal
+	payout_amount decimal
+	cards json [not null]
+	status varchar [note: "playing, waiting, stay, bust, blackjack"]
+	result varchar [note: "win, lose, bust, blackjack"]
+	created_at timestamp [defaultTo: `now()`]
+	updatedAt timestamp
+}
+
+Table notifications
+{
+	id integer [primary key]
+	receiver_id integer [not null]
+	sender_id integer
+	message varchar
+	type varchar [note: "friend_request, invite_request, message, other"]
+	request_id integer
+	created_at timestamp [defaultTo: `now()`]
+	updatedAt timestamp
+}
+
+Table rate_limits
+{
+	key varchar [not null]
+	points integer [not null]
+	expire bigint
+	updatedAt timestamp
+}
+
+Table chats
+{
+	id integer [primary key]
+	author_id integer
+	user_limit integer
+	num_user integer [not null]
+	created_at timestamp [defaultTo: `now()`]	
+	updatedAt timestamp
+}
+
+Table chat_users
+{
+	id integer [primary key]
+	user_id integer [not null]
+	chat_id integer [not null]
+	indexes
+	{
+		(user_id, chat_id) [unique]
+	}
+	created_at timestamp [defaultTo: `now()`]
+	updatedAt timestamp
+}
+
+Table messages
+{
+	id integer [primary key]
+	chat_user_id integer
+	chat_id integer [not null]
+	message varchar [not null]
+	created_at timestamp [defaultTo: `now()`]
+	updatedAt timestamp
+}
+
+// users
+Ref: wallets.user_id > users.id
+Ref: friends.user_id > users.id
+Ref: friends.friend_id > users.id
+Ref: game_rooms.host_id > users.id
+Ref: room_participants.user_id > users.id
+Ref: room_invites.from_user_id > users.id
+Ref: room_invites.to_user_id > users.id
+Ref: blackjack_hands.user_id > users.id
+Ref: notifications.receiver_id > users.id
+Ref: notifications.sender_id > users.id
+
+// wallets
+Ref: transactions.wallet_id > wallets.id
+Ref: transactions.related_wallet_id > wallets.id
+Ref: blackjack_hands.wallet_id > wallets.id
+
+// game_rooms
+Ref: room_participants.room_id > game_rooms.id
+Ref: room_invites.room_id > game_rooms.id
+Ref: blackjack_rounds.room_id > game_rooms.id
+
+// blackjack
+Ref: blackjack_hands.round_id > blackjack_rounds.id
+
+// chats
+Ref: chat_users.user_id > users.id
+Ref: chat_users.chat_id > chats.id
+Ref: messages.chat_user_id > chat_users.id
+Ref: messages.chat_id > chats.id

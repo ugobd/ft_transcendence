@@ -1,0 +1,75 @@
+Users:
+curl -k -X POST https://localhost:3333/users \
+  -H "Content-Type: application/json" \
+  -d '{
+    "username": "testuser",
+    "email": "test@example.com",
+    "password": "password123"
+  }'
+
+Friends:
+curl -k -X POST https://localhost:3333/friends \
+  -H "Content-Type: application/json" \
+  -d '{
+    "userId": 1,
+    "friendId": 2
+  }'
+
+Matchs: 
+curl -k -X POST https://localhost:3333/matchs \
+  -H "Content-Type: application/json" \
+  -d '{
+    "roomId": "",
+    "player1Id": 1,
+    "player2Id": 2,
+    "scorePlayer1": 0,
+    "scorePlayer2": 0
+  }'
+
+Games Room:
+curl -k -X POST https://localhost:3333/rooms \
+  -H "Content-Type: application/json" \
+  -d '{ "hostId": 1 }'
+
+Invites:
+curl -k -X POST https://localhost:3333/invites \
+  -H "Content-Type: application/json" \
+  -d '{
+    "roomId": 1,
+    "fromUserId": 1,
+    "toUserId": 2
+  }'
+
+Participants:
+curl -k -X POST https://localhost:3333/participants \
+  -H "Content-Type: application/json" \
+  -d '{
+    "roomId": 1,
+    "userId": 1
+  }'
+
+Notifications:
+curl -k -X POST https://localhost:3333/notifications \
+  -H "Content-Type: application/json" \
+  -d '{
+    "receiverId": 1,
+    "senderId": 2
+	"message": "salut"
+	"type": "other"
+  }'
+
+Friend Request:
+curl -k -X POST https://localhost:3333/friend_request \
+  -H "Content-Type: application/json" \
+  -d '{
+    "requestId": 1,
+    "status": "accepted"
+  }'
+
+Invite Request:
+curl -k -X POST https://localhost:3333/invite_request \
+  -H "Content-Type: application/json" \
+  -d '{
+    "requestId": 1,
+    "status": "accepted"
+  }'
